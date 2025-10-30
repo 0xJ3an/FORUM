@@ -1,65 +1,168 @@
-import Image from "next/image";
+'use client';
+
+import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { EncryptionAnimation } from '@/components/EncryptionAnimation';
+import { AuthForm } from '@/components/AuthForm';
+import { CreatePost } from '@/components/CreatePost';
+import { ForumPost } from '@/components/ForumPost';
+
+interface User {
+  userId: string;
+  username: string;
+}
+
+function generateUserId(): string {
+  const digits = '0123456789';
+  let id = '';
+  for (let i = 0; i < 10; i++) {
+    id += digits[Math.floor(Math.random() * digits.length)];
+  }
+  return id;
+}
 
 export default function Home() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+  const [user, setUser] = useState<User | null>(null);
+  const [authStep, setAuthStep] = useState<'encrypting' | 'entering' | 'authenticated'>('encrypting');
+  const [showEncryption, setShowEncryption] = useState(true);
+
+  const handleEncryptionComplete = () => {
+    setTimeout(() => {
+      setShowEncryption(false);
+      setAuthStep('entering');
+    }, 1000);
+  };
+
+  const handleAuth = async (userId: string, username: string) => {
+    try {
+      const response = await fetch('/api/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ userId, username }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Authentication error');
+      }
+
+      const userData = await response.json();
+      setUser(userData);
+      setAuthStep('authenticated');
+    } catch (error) {
+      console.error('Authentication error:', error);
+      alert(error instanceof Error ? error.message : 'Authentication error');
+    }
+  };
+
+  if (showEncryption && authStep === 'encrypting') {
+    return (
+      <div className="min-h-screen bg-black">
+        <EncryptionAnimation onComplete={handleEncryptionComplete} />
+      </div>
+    );
+  }
+
+  if (!user && authStep === 'entering') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-800 flex items-center justify-center p-4">
+        <div className="absolute inset-0 bg-black bg-opacity-50"></div>
+        <div className="relative z-10 w-full max-w-md">
+          <div className="text-center mb-8">
+            <motion.h1 
+              className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500 mb-4"
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8 }}
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+              CYBER FORUM
+            </motion.h1>
+            <motion.p 
+              className="text-gray-400 text-lg mb-2"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.3, duration: 0.8 }}
             >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              Anonymous • Secure • Unmoderated
+            </motion.p>
+            <motion.p 
+              className="text-gray-500 text-xs"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.5, duration: 0.5 }}
+            >
+              Created by <span className="text-cyan-400 font-mono">J3AN</span> • UDLA
+            </motion.p>
+          </div>
+          <AuthForm onAuth={handleAuth} />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      </div>
+    );
+  }
+
+  if (user && authStep === 'authenticated') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-800 text-gray-100">
+        <div className="container mx-auto px-4 py-8">
+          <motion.header 
+            className="mb-8"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            <div className="flex justify-between items-center mb-6">
+              <div>
+                <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">
+                  CYBER FORUM
+                </h1>
+                <p className="text-gray-400 text-sm mt-1">Anonymous Cybersecurity Discussion</p>
+              </div>
+              <div className="text-right bg-gray-800 bg-opacity-50 p-4 rounded-lg border border-cyan-500 border-opacity-30">
+                <p className="text-cyan-300 font-semibold">{user.username}</p>
+                <p className="text-gray-500 text-xs font-mono">ID: {user.userId}</p>
+              </div>
+            </div>
+            
+            <motion.div 
+              className="bg-yellow-900 bg-opacity-20 border border-yellow-600 border-opacity-50 p-4 rounded-lg"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.3, duration: 0.5 }}
+            >
+              <p className="text-yellow-400 text-center text-sm">
+                ⚠️ This forum is completely anonymous and unmoderated. All posts are permanent. 
+                Exercise extreme caution and participate at your own risk.
+              </p>
+            </motion.div>
+            
+            <motion.div 
+              className="mt-4 text-center"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.6, duration: 0.5 }}
+            >
+              <p className="text-gray-500 text-xs">
+                Created by <span className="text-cyan-400 font-mono">J3AN</span> • UDLA
+              </p>
+            </motion.div>
+          </motion.header>
+
+          <motion.main
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2, duration: 0.8 }}
           >
-            Documentation
-          </a>
+            <CreatePost userId={user.userId} username={user.username} />
+            <div className="mt-8 space-y-6">
+              <ForumPost />
+            </div>
+          </motion.main>
         </div>
-      </main>
-    </div>
-  );
+      </div>
+    );
+  }
+
+  return null;
 }
